@@ -115,41 +115,49 @@ export default class Transpiler {
             this.checkFileDiagnostics();
         }
 
-        let transpiledContent = undefined;
+        let transpiler: PythonTranspiler | PhpTranspiler | CSharpTranspiler | GoTranspiler | JavaTranspiler;
+        let content: string;
         switch(lang) {
         case Languages.Python:
-            this.pythonTranspiler.asyncTranspiling = !sync;
-            transpiledContent = this.pythonTranspiler.printNode(global.src, -1);
-            this.pythonTranspiler.asyncTranspiling = true; // reset to default
+            transpiler = this.pythonTranspiler;
+            transpiler.asyncTranspiling = !sync;
+            content = transpiler.printNode(global.src, -1);
+            transpiler.asyncTranspiling = true; // reset to default
             break;
         case Languages.Php:
-            this.phpTranspiler.asyncTranspiling = !sync;
-            transpiledContent = this.phpTranspiler.printNode(global.src, -1);
-            this.phpTranspiler.asyncTranspiling = true; // reset to default
+            transpiler = this.phpTranspiler;
+            transpiler.asyncTranspiling = !sync;
+            content = transpiler.printNode(global.src, -1);
+            transpiler.asyncTranspiling = true; // reset to default
             break;
         case Languages.CSharp:
-            transpiledContent = this.csharpTranspiler.printNode(global.src, -1);
+            transpiler = this.csharpTranspiler;
+            content = transpiler.printNode(global.src, -1);
             break;
         case Languages.Go:
-            transpiledContent = this.goTranspiler.printNode(global.src, -1);
+            transpiler = this.goTranspiler;
+            content = transpiler.printNode(global.src, -1);
             break;
         case Languages.Java:
-            transpiledContent = this.javaTranspiler.printNode(global.src, -1);
+            transpiler = this.javaTranspiler;
+            content = transpiler.printNode(global.src, -1);
             break;
+        default:
+            throw new Error("Unsupported language");
         }
         let imports = [];
         let exports = [];
 
         if (handleImports) {
-            imports = this.pythonTranspiler.getFileImports(global.src);
-            exports = this.pythonTranspiler.getFileExports(global.src);
+            imports = transpiler.getFileImports(global.src);
+            exports = transpiler.getFileExports(global.src);
         }
 
-        const methodsTypes = this.pythonTranspiler.getMethodTypes(global.src);
+        const methodsTypes = transpiler.getMethodTypes(global.src);
         Logger.success("transpilation finished successfully");
 
         return {
-            content: transpiledContent,
+            content: content,
             imports,
             exports,
             methodsTypes
